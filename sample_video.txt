@@ -1,0 +1,2 @@
+Place your video file here (for example: .mp4, .mov, .mkv, .avi, or .webm)
+The script will detect it automatically from the input folder.

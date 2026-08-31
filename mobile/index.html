@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0A0F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="YT Auto" />
+  <meta name="description" content="YouTube Automation — manage, process and upload your videos from your phone." />
+  <title>YT Automation</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Design Tokens ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0A0A0F;
+      --bg-2:       #12121A;
+      --surface:    #16161F;
+      --surface-2:  #1C1C28;
+      --card:       #1E1E2A;
+      --card-hover: #252535;
+      --border:     rgba(255,255,255,0.06);
+      --border-2:   rgba(255,255,255,0.1);
+      --accent:     #FF3333;
+      --accent-dk:  #CC0000;
+      --accent-glow:rgba(255,51,51,0.25);
+      --text:       #F0F0F5;
+      --text-sec:   #8888A0;
+      --text-ter:   #55556A;
+      --green:      #00E09E;
+      --green-glow: rgba(0,224,158,0.2);
+      --orange:     #FF8C42;
+      --orange-glow:rgba(255,140,66,0.2);
+      --blue:       #6C7BF7;
+      --blue-glow:  rgba(108,123,247,0.2);
+      --purple:     #A855F7;
+      --purple-glow:rgba(168,85,247,0.2);
+      --nav-h:      68px;
+      --safe-t:     env(safe-area-inset-top, 0px);
+      --safe-b:     env(safe-area-inset-bottom, 0px);
+      --radius:     16px;
+      --radius-sm:  12px;
+      --radius-xs:  8px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ── App Shell ──────────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Ambient Glow Background ───────────────────────────────────── */
+    .ambient-glow {
+      position: fixed;
+      top: -30%; left: -30%;
+      width: 160%; height: 160%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+      background:
+        radial-gradient(ellipse 600px 400px at 20% 10%, rgba(255,51,51,0.08), transparent),
+        radial-gradient(ellipse 500px 500px at 80% 80%, rgba(108,123,247,0.06), transparent),
+        radial-gradient(ellipse 400px 300px at 50% 50%, rgba(168,85,247,0.04), transparent);
+      animation: ambientShift 20s ease-in-out infinite alternate;
+    }
+    @keyframes ambientShift {
+      0%   { transform: translate(0, 0) rotate(0deg); }
+      50%  { transform: translate(-5%, 3%) rotate(2deg); }
+      100% { transform: translate(3%, -5%) rotate(-1deg); }
+    }
+
+    /* ── Top Bar ────────────────────────────────────────────────────── */
+    #topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px 12px;
+      padding-top: calc(14px + var(--safe-t));
+      background: rgba(22,22,31,0.85);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 50;
+      position: relative;
+    }
+    .logo-wrap {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #FF3333, #CC0000);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(255,51,51,0.3);
+      position: relative;
+    }
+    .logo-wrap svg {
+      width: 16px; height: 16px;
+      fill: #fff;
+    }
+    .logo-pulse {
+      position: absolute;
+      inset: -3px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #FF3333, #CC0000);
+      opacity: 0;
+      animation: logoPulse 3s ease-in-out infinite;
+    }
+    @keyframes logoPulse {
+      0%, 100% { opacity: 0; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(1.15); }
+    }
+    .app-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff, #ccc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tab-indicator {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sec);
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* ── Content Area ───────────────────────────────────────────────── */
+    #content {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding-bottom: calc(var(--nav-h) + var(--safe-b) + 24px);
+      position: relative;
+      z-index: 1;
+      scroll-behavior: smooth;
+    }
+
+    /* ── Screens ────────────────────────────────────────────────────── */
+    .screen {
+      display: none;
+      padding: 24px 18px;
+      min-height: 100%;
+    }
+    .screen.active {
+      display: block;
+      animation: screenIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── Bottom Navigation ──────────────────────────────────────────── */
+    #bottomnav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: calc(var(--nav-h) + var(--safe-b));
+      background: rgba(16,16,24,0.92);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-top: 1px solid var(--border);
+      display: flex;
+      z-index: 100;
+      padding-bottom: var(--safe-b);
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: var(--text-ter);
+      padding: 0;
+      position: relative;
+      transition: color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-item .nav-icon {
+      font-size: 22px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+      z-index: 1;
+    }
+    .nav-item .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      font-family: 'Inter', sans-serif;
+      transition: color 0.25s ease;
+    }
+    .nav-item.active {
+      color: var(--accent);
+    }
+    .nav-item.active .nav-icon {
+      transform: scale(1.2) translateY(-2px);
+    }
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32px;
+      height: 3px;
+      background: var(--accent);
+      border-radius: 0 0 4px 4px;
+      box-shadow: 0 2px 12px var(--accent-glow);
+    }
+    .nav-item.active::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 60px; height: 60px;
+      background: radial-gradient(circle, rgba(255,51,51,0.08), transparent 70%);
+      pointer-events: none;
+      border-radius: 50%;
+    }
+    .nav-item:active .nav-icon {
+      transform: scale(0.9);
+    }
+
+    /* ── Glass Card ─────────────────────────────────────────────────── */
+    .glass-card {
+      background: rgba(30,30,42,0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-card:active {
+      transform: scale(0.98);
+    }
+    .glass-card .card-shine {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    }
+
+    /* ── Typography ─────────────────────────────────────────────────── */
+    .screen-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      line-height: 1.15;
+      margin-bottom: 6px;
+    }
+    .screen-sub {
+      font-size: 14px;
+      color: var(--text-sec);
+      margin-bottom: 24px;
+      line-height: 1.4;
+    }
+    .section-hdr {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-ter);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin: 28px 0 12px;
+    }
+    .label { font-size: 12px; color: var(--text-sec); font-weight: 500; margin-bottom: 8px; }
+
+    /* ── Stat Grid (Dashboard) ──────────────────────────────────────── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .stat-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 14px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease;
+    }
+    .stat-card:active { transform: scale(0.96); }
+    .stat-card .stat-glow {
+      position: absolute;
+      top: -20px; right: -20px;
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      filter: blur(30px);
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    .stat-icon {
+      font-size: 20px;
+      margin-bottom: 8px;
+      display: inline-block;
+      animation: iconBounce 2s ease-in-out infinite;
+    }
+    @keyframes iconBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    .stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--text-sec);
+      font-weight: 500;
+      margin-top: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Hero Banner (Dashboard) ────────────────────────────────────── */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(255,51,51,0.12), rgba(108,123,247,0.08));
+      border: 1px solid rgba(255,51,51,0.15);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-banner::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,51,51,0.3), transparent);
+    }
+    .hero-banner .hero-icon {
+      font-size: 32px;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .hero-banner .hero-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .hero-banner .hero-desc {
+      font-size: 13px;
+      color: var(--text-sec);
+      line-height: 1.5;
+    }
+
+    /* ── Action Grid (Dashboard) ────────────────────────────────────── */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .action-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+      overflow: hidden;
+    }
+    .action-card:active {
+      transform: scale(0.95);
+      background: var(--card-hover);
+    }
+    .action-card .ac-icon {
+      font-size: 26px;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+    .action-card .ac-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .action-card .ac-sub {
+      font-size: 11px;
+      color: var(--text-sec);
+    }
+    .action-card .ac-arrow {
+      position: absolute;
+      right: 14px; bottom: 16px;
+      font-size: 16px;
+      color: var(--text-ter);
+      transition: transform 0.2s ease;
+    }
+    .action-card:active .ac-arrow {
+      transform: translateX(3px);
+    }
+
+    /* ── Buttons ────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 24px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #FF3333, #CC0000);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(255,51,51,0.3);
+    }
+    .btn-primary:active {
+      box-shadow: 0 2px 10px rgba(255,51,51,0.2);
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-2);
+    }
+    .btn-block { width: 100%; }
+
+    /* Shimmer effect on primary button */
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+      animation: btnShimmer 3s ease-in-out infinite;
+    }
+    @keyframes btnShimmer {
+      0% { left: -100%; }
+      50%, 100% { left: 100%; }
+    }
+
+    /* ── Inputs ─────────────────────────────────────────────────────── */
+    .input-group { margin-bottom: 18px; }
+    .input-label {
+      font-size: 12px;
+      color: var(--text-sec);
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: block;
+      letter-spacing: 0.3px;
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      padding: 14px 16px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238888A0' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      padding-right: 40px;
+    }
+
+    /* ── Toggle Switch ──────────────────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row .toggle-info { flex: 1; margin-right: 16px; }
+    .toggle-row .toggle-title { font-size: 15px; font-weight: 600; }
+    .toggle-row .toggle-sub { font-size: 12px; color: var(--text-sec); margin-top: 3px; }
+    .switch { position: relative; width: 50px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border-2);
+      border-radius: 28px;
+      cursor: pointer;
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 22px; height: 22px;
+      left: 3px; top: 2px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, #FF3333, #CC0000);
+      border-color: transparent;
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(22px);
+    }
+
+    /* ── Progress Bar ───────────────────────────────────────────────── */
+    .progress-wrap {
+      background: var(--surface-2);
+      border-radius: 8px;
+      height: 8px;
+      overflow: hidden;
+      margin: 16px 0 10px;
+      position: relative;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #FF3333, #FF6B35);
+      border-radius: 8px;
+      width: 0%;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .progress-bar::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0;
+      width: 40px; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25));
+      border-radius: 0 8px 8px 0;
+      animation: progressGlow 1.5s ease-in-out infinite;
+    }
+    @keyframes progressGlow {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+
+    /* ── Log Box ────────────────────────────────────────────────────── */
+    #log-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      color: var(--text-sec);
+      min-height: 300px;
+      max-height: 500px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* ── Status Chips ───────────────────────────────────────────────── */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chip-green  { background: var(--green-glow);  color: var(--green); }
+    .chip-red    { background: var(--accent-glow);  color: var(--accent); }
+    .chip-orange { background: var(--orange-glow); color: var(--orange); }
+    .chip-blue   { background: var(--blue-glow);   color: var(--blue); }
+
+    /* ── Status Text ────────────────────────────────────────────────── */
+    .status-text {
+      font-size: 14px;
+      min-height: 22px;
+      font-weight: 500;
+      margin: 10px 0;
+    }
+
+    /* ── Info Banner ────────────────────────────────────────────────── */
+    .info-banner {
+      background: linear-gradient(135deg, rgba(108,123,247,0.08), rgba(168,85,247,0.05));
+      border: 1px solid rgba(108,123,247,0.15);
+      border-radius: var(--radius);
+      padding: 18px;
+      font-size: 13px;
+      color: var(--text-sec);
+      line-height: 1.65;
+      position: relative;
+      overflow: hidden;
+    }
+    .info-banner::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(108,123,247,0.3), transparent);
+    }
+    .info-banner strong { color: var(--blue); }
+
+    /* ── File Picker Card ───────────────────────────────────────────── */
+    .file-picker {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .file-picker input {
+      flex: 1;
+      min-width: 0;
+    }
+    .file-picker .btn {
+      flex-shrink: 0;
+      padding: 14px 18px;
+      font-size: 13px;
+    }
+
+    /* ── Upload Card Visual ──────────────────────────────────────────── */
+    .upload-visual {
+      text-align: center;
+      padding: 24px 16px;
+      margin-bottom: 14px;
+    }
+    .upload-visual .uv-icon {
+      font-size: 48px;
+      display: block;
+      margin-bottom: 12px;
+      animation: uploadFloat 3s ease-in-out infinite;
+    }
+    @keyframes uploadFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .upload-visual .uv-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .upload-visual .uv-sub {
+      font-size: 13px;
+      color: var(--text-sec);
+    }
+
+    /* ── Recent Activity (Dashboard) ────────────────────────────────── */
+    .activity-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .activity-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .activity-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .activity-time {
+      font-size: 11px;
+      color: var(--text-ter);
+      margin-top: 2px;
+    }
+
+    /* ── Connection Status ──────────────────────────────────────────── */
+    .conn-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-sec);
+      padding: 10px 16px;
+      background: var(--surface-2);
+      border-radius: var(--radius-xs);
+      margin-bottom: 14px;
+    }
+    .conn-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green-glow);
+      animation: connPulse 2s ease-in-out infinite;
+    }
+    @keyframes connPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* ── Toast Notification ─────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      top: calc(20px + var(--safe-t));
+      left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: rgba(30,30,42,0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-2);
+      border-radius: var(--radius-sm);
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      z-index: 200;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 32px);
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Scrollbar ──────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
+
+    /* ── Ripple Effect ──────────────────────────────────────────────── */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      transform: scale(0);
+      animation: rippleAnim 0.6s ease-out;
+      pointer-events: none;
+    }
+    @keyframes rippleAnim {
+      to { transform: scale(2.5); opacity: 0; }
+    }
+
+    /* ── Stagger animation for list items ───────────────────────────── */
+    .stagger > * {
+      opacity: 0;
+      animation: staggerIn 0.4s ease forwards;
+    }
+    .stagger > *:nth-child(1) { animation-delay: 0.05s; }
+    .stagger > *:nth-child(2) { animation-delay: 0.1s; }
+    .stagger > *:nth-child(3) { animation-delay: 0.15s; }
+    .stagger > *:nth-child(4) { animation-delay: 0.2s; }
+    .stagger > *:nth-child(5) { animation-delay: 0.25s; }
+    .stagger > *:nth-child(6) { animation-delay: 0.3s; }
+    @keyframes staggerIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Skeleton Loader ────────────────────────────────────────────── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface-2) 25%, var(--card-hover) 50%, var(--surface-2) 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.5s infinite;
+      border-radius: var(--radius-xs);
+    }
+    @keyframes skeletonShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ── Version badge ──────────────────────────────────────────────── */
+    .version-badge {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-ter);
+      padding: 20px 0 8px;
+      letter-spacing: 0.5px;
+    }
+    .version-badge span {
+      background: var(--surface-2);
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Ambient glow background -->
+  <div class="ambient-glow"></div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Top bar -->
+  <div id="topbar">
+    <div class="logo-wrap">
+      <div class="logo-pulse"></div>
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <span class="app-title">YT Automation</span>
+    <span class="tab-indicator" id="tab-name">Dashboard</span>
+  </div>
+
+  <!-- Main content -->
+  <div id="content">
+
+    <!-- ══════════ DASHBOARD ══════════ -->
+    <div class="screen active" id="screen-dashboard">
+
+      <!-- Greeting -->
+      <div class="screen-title" id="greeting">Good Evening 👋</div>
+      <div class="screen-sub">Your YouTube pipeline at a glance</div>
+
+      <!-- Connection status -->
+      <div class="conn-status">
+        <div class="conn-dot"></div>
+        <span>Standalone Mode — Local Processing</span>
+      </div>
+
+      <!-- Stats -->
+      <div class="stat-grid stagger">
+        <div class="stat-card" id="stat-card-ready">
+          <div class="stat-glow" style="background: var(--orange);"></div>
+          <div class="stat-icon">🎬</div>
+          <div class="stat-val" id="stat-ready" style="color:var(--orange)">0</div>
+          <div class="stat-lbl">Ready</div>
+        </div>
+        <div class="stat-card" id="stat-card-processed">
+          <div class="stat-glow" style="background: var(--green);"></div>
+          <div class="stat-icon">✅</div>
+          <div class="stat-val" id="stat-processed" style="color:var(--green)">0</div>
+          <div class="stat-lbl">Processed</div>
+        </div>
+        <div class="stat-card" id="stat-card-size">
+          <div class="stat-glow" style="background: var(--blue);"></div>
+          <div class="stat-icon">💾</div>
+          <div class="stat-val" id="stat-size" style="color:var(--blue)">0</div>
+          <div class="stat-lbl">Output MB</div>
+        </div>
+      </div>
+
+      <!-- Hero banner -->
+      <div class="hero-banner">
+        <span class="hero-icon">🚀</span>
+        <div class="hero-title">Ready to Automate</div>
+        <div class="hero-desc">
+          Drop videos into the <strong>input/</strong> folder, configure your settings, and process them all with one tap.
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="section-hdr">Quick Actions</div>
+      <div class="action-grid stagger">
+        <div class="action-card" onclick="switchTab('upload')">
+          <div class="ac-icon">⬆️</div>
+          <div class="ac-title">Upload</div>
+          <div class="ac-sub">Process videos</div>
+          <div class="ac-arrow">→</div>
+        </div>
+        <div class="action-card" onclick="switchTab('settings')">
+          <div class="ac-icon">⚙️</div>
+          <div class="ac-title">Settings</div>
+          <div class="ac-sub">Edit config</div>
+          <div class="ac-arrow">→</div>
+        </div>
+        <div class="action-card" onclick="refreshStats()">
+          <div class="ac-icon">🔄</div>
+          <div class="ac-title">Refresh</div>
+          <div class="ac-sub">Update stats</div>
+          <div class="ac-arrow">→</div>
+        </div>
+        <div class="action-card" onclick="switchTab('logs')">
+          <div class="ac-icon">📋</div>
+          <div class="ac-title">View Logs</div>
+          <div class="ac-sub">Activity log</div>
+          <div class="ac-arrow">→</div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="section-hdr">Recent Activity</div>
+      <div class="glass-card" id="recent-activity">
+        <div class="card-shine"></div>
+        <div id="activity-list">
+          <div style="text-align:center; padding:20px 0; color:var(--text-ter); font-size:13px;">
+            No recent activity
+          </div>
+        </div>
+      </div>
+
+      <!-- Info banner -->
+      <div class="info-banner">
+        <strong>💡 Pro Tip</strong><br>
+        Use the <strong>serve.bat</strong> script on your PC to serve this app over WiFi. Then tap "<em>Add to Home Screen</em>" in Chrome to install it as a native app!
+      </div>
+
+      <div class="version-badge"><span>YT Auto v3.0 — Mobile</span></div>
+    </div>
+
+    <!-- ══════════ UPLOAD ══════════ -->
+    <div class="screen" id="screen-upload">
+
+      <!-- Visual header -->
+      <div class="upload-visual">
+        <span class="uv-icon">📤</span>
+        <div class="uv-title">Process Videos</div>
+        <div class="uv-sub">Prepare your content for YouTube</div>
+      </div>
+
+      <!-- File input card -->
+      <div class="glass-card">
+        <div class="card-shine"></div>
+        <div class="label">Video file path (on your PC)</div>
+        <div class="file-picker">
+          <input type="text" id="file-input" placeholder="e.g. C:\Videos\clip.mp4" />
+        </div>
+        <div style="margin-top:10px; font-size:12px; color:var(--text-ter);">
+          💡 Leave blank to process all videos in <strong style="color:var(--text-sec)">input/</strong> folder
+        </div>
+      </div>
+
+      <!-- Batch toggle -->
+      <div class="glass-card">
+        <div class="card-shine"></div>
+        <div class="toggle-row" style="border-bottom:none; padding:4px 0;">
+          <div class="toggle-info">
+            <div class="toggle-title">Batch Mode</div>
+            <div class="toggle-sub">Process all videos in input/ folder</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="batch-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+      <div class="status-text" id="upload-status"></div>
+
+      <!-- Action button -->
+      <button class="btn btn-primary btn-block" id="process-btn" onclick="processVideos()">
+        ⬆&nbsp; Process Video
+      </button>
+
+      <div style="height:16px;"></div>
+
+      <!-- Quick stats -->
+      <div class="glass-card">
+        <div class="card-shine"></div>
+        <div style="display:flex; justify-content:space-around; text-align:center;">
+          <div>
+            <div style="font-size:20px; font-weight:800; color:var(--green)" id="up-processed">0</div>
+            <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">Processed</div>
+          </div>
+          <div style="width:1px; background:var(--border);"></div>
+          <div>
+            <div style="font-size:20px; font-weight:800; color:var(--blue)" id="up-size">0 MB</div>
+            <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">Total Size</div>
+          </div>
+          <div style="width:1px; background:var(--border);"></div>
+          <div>
+            <div style="font-size:20px; font-weight:800; color:var(--orange)" id="up-queue">0</div>
+            <div style="font-size:11px; color:var(--text-sec); margin-top:2px;">In Queue</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ SETTINGS ══════════ -->
+    <div class="screen" id="screen-settings">
+      <div class="screen-title">Settings</div>
+      <div class="screen-sub">Configure your automation pipeline</div>
+
+      <div class="stagger">
+        <div class="input-group">
+          <label class="input-label" for="s-prefix">Title Prefix</label>
+          <input type="text" id="s-prefix" placeholder="e.g. My Channel |" />
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="s-desc">Description Template</label>
+          <textarea id="s-desc" placeholder="Use {{filename}} as a placeholder…"></textarea>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="s-tags">Tags (comma-separated)</label>
+          <input type="text" id="s-tags" placeholder="gaming, tutorial, vlog" />
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="s-privacy">Privacy</label>
+          <select id="s-privacy">
+            <option value="private">🔒 Private</option>
+            <option value="unlisted">🔗 Unlisted</option>
+            <option value="public">🌍 Public</option>
+          </select>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-shine"></div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-title">Enable Upload</div>
+              <div class="toggle-sub">Actually upload to YouTube</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="s-upload" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-title">Generate Thumbnail</div>
+              <div class="toggle-sub">Auto-create thumbnails</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="s-thumb" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" onclick="saveSettings()">
+          💾&nbsp; Save Settings
+        </button>
+        <div class="status-text" id="settings-status"></div>
+
+        <!-- Config preview -->
+        <div class="section-hdr">Config Preview</div>
+        <div class="glass-card" style="padding:14px;">
+          <div class="card-shine"></div>
+          <pre id="config-preview" style="font-size:11px; color:var(--text-sec); font-family:'SF Mono','Fira Code',monospace; white-space:pre-wrap; margin:0; line-height:1.7;"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ LOGS ══════════ -->
+    <div class="screen" id="screen-logs">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+        <div class="screen-title">Logs</div>
+        <button class="btn btn-secondary" style="padding:10px 16px; font-size:12px;" onclick="clearLogs()">
+          🗑 Clear
+        </button>
+      </div>
+      <div class="screen-sub">Real-time pipeline activity</div>
+
+      <!-- Log stats -->
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <span class="chip chip-blue" id="log-count">📊 0 entries</span>
+        <span class="chip chip-green" id="log-session">🕐 This session</span>
+      </div>
+
+      <div id="log-box">Waiting for activity…</div>
+
+      <div class="version-badge" style="padding-top:16px;"><span>Logs auto-save to localStorage</span></div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Bottom navigation -->
+  <nav id="bottomnav">
+    <button class="nav-item active" id="nav-dashboard" onclick="switchTab('dashboard')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+    </button>
+    <button class="nav-item" id="nav-upload" onclick="switchTab('upload')">
+      <span class="nav-icon">⬆️</span>
+      <span class="nav-label">Upload</span>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="switchTab('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Settings</span>
+    </button>
+    <button class="nav-item" id="nav-logs" onclick="switchTab('logs')">
+      <span class="nav-icon">📋</span>
+      <span class="nav-label">Logs</span>
+    </button>
+  </nav>
+
+</div><!-- /app -->
+
+<script>
+  // ── Service Worker ──────────────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // ── State ───────────────────────────────────────────────────────────
+  const CONFIG_KEY = 'yt_auto_config';
+  const LOGS_KEY   = 'yt_auto_logs';
+  const ACTIVITY_KEY = 'yt_auto_activity';
+  let logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+  let activities = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]');
+
+  const TAB_NAMES = {
+    dashboard: 'Dashboard',
+    upload:    'Upload',
+    settings:  'Settings',
+    logs:      'Logs',
+  };
+
+  // ── Greeting ────────────────────────────────────────────────────────
+  function updateGreeting() {
+    const h = new Date().getHours();
+    let greeting;
+    if (h < 6)       greeting = 'Good Night 🌙';
+    else if (h < 12) greeting = 'Good Morning ☀️';
+    else if (h < 17) greeting = 'Good Afternoon 🌤️';
+    else if (h < 21) greeting = 'Good Evening 🌆';
+    else              greeting = 'Good Night 🌙';
+    document.getElementById('greeting').textContent = greeting;
+  }
+
+  // ── Toast Notifications ─────────────────────────────────────────────
+  function showToast(message, icon = '✅') {
+    const toast = document.getElementById('toast');
+    toast.innerHTML = `<span style="font-size:18px">${icon}</span> ${message}`;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  // ── Tab Switching ───────────────────────────────────────────────────
+  function switchTab(tab) {
+    // Haptic feedback (if supported)
+    if (navigator.vibrate) navigator.vibrate(10);
+
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    const screen = document.getElementById('screen-' + tab);
+    screen.classList.add('active');
+    document.getElementById('nav-' + tab).classList.add('active');
+    document.getElementById('tab-name').textContent = TAB_NAMES[tab];
+
+    // Scroll to top
+    document.getElementById('content').scrollTop = 0;
+
+    if (tab === 'dashboard') { refreshStats(); updateGreeting(); renderActivity(); }
+    if (tab === 'settings')  { loadSettings(); updateConfigPreview(); }
+    if (tab === 'logs')      { renderLogs(); }
+    if (tab === 'upload')    { updateUploadStats(); }
+  }
+
+  // ── Stats ───────────────────────────────────────────────────────────
+  function refreshStats() {
+    const processed = parseInt(localStorage.getItem('yt_processed') || '0');
+    const outputMb  = parseFloat(localStorage.getItem('yt_output_mb') || '0').toFixed(1);
+    const ready     = parseInt(localStorage.getItem('yt_ready') || '0');
+
+    animateValue('stat-ready', ready);
+    animateValue('stat-processed', processed);
+    document.getElementById('stat-size').textContent = outputMb;
+  }
+
+  function animateValue(id, target) {
+    const el = document.getElementById(id);
+    const current = parseInt(el.textContent) || 0;
+    if (current === target) { el.textContent = target; return; }
+
+    const duration = 400;
+    const start = performance.now();
+    function tick(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(current + (target - current) * eased);
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function updateUploadStats() {
+    const processed = parseInt(localStorage.getItem('yt_processed') || '0');
+    const outputMb  = parseFloat(localStorage.getItem('yt_output_mb') || '0').toFixed(1);
+    const ready     = parseInt(localStorage.getItem('yt_ready') || '0');
+
+    document.getElementById('up-processed').textContent = processed;
+    document.getElementById('up-size').textContent = outputMb + ' MB';
+    document.getElementById('up-queue').textContent = ready;
+  }
+
+  // ── Activity Feed ───────────────────────────────────────────────────
+  function addActivity(title, type = 'info') {
+    const colors = { success: 'var(--green)', error: 'var(--accent)', info: 'var(--blue)', warning: 'var(--orange)' };
+    activities.unshift({
+      title,
+      type,
+      color: colors[type] || colors.info,
+      time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    });
+    if (activities.length > 20) activities = activities.slice(0, 20);
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(activities));
+    renderActivity();
+  }
+
+  function renderActivity() {
+    const list = document.getElementById('activity-list');
+    if (!activities.length) {
+      list.innerHTML = '<div style="text-align:center; padding:20px 0; color:var(--text-ter); font-size:13px;">No recent activity</div>';
+      return;
+    }
+    list.innerHTML = activities.slice(0, 5).map(a => `
+      <div class="activity-item">
+        <div class="activity-dot" style="background:${a.color}; box-shadow:0 0 8px ${a.color}40"></div>
+        <div class="activity-info">
+          <div class="activity-title">${a.title}</div>
+          <div class="activity-time">${a.time}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── Config ──────────────────────────────────────────────────────────
+  function getConfig() {
+    const defaults = {
+      title_prefix: '',
+      description_template: 'Uploaded automatically.\n\nMore content coming soon.\n\n#youtube #automation',
+      tags: ['youtube', 'automation', 'content creation'],
+      privacy: 'private',
+      upload: false,
+      thumbnail: false,
+    };
+    try {
+      return { ...defaults, ...JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}') };
+    } catch { return defaults; }
+  }
+
+  function saveConfig(cfg) {
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+  }
+
+  // ── Settings ────────────────────────────────────────────────────────
+  function loadSettings() {
+    const cfg = getConfig();
+    document.getElementById('s-prefix').value  = cfg.title_prefix || '';
+    document.getElementById('s-desc').value    = cfg.description_template || '';
+    document.getElementById('s-tags').value    = (cfg.tags || []).join(', ');
+    document.getElementById('s-privacy').value = cfg.privacy || 'private';
+    document.getElementById('s-upload').checked = !!cfg.upload;
+    document.getElementById('s-thumb').checked  = !!cfg.thumbnail;
+    updateConfigPreview();
+  }
+
+  function saveSettings() {
+    const rawTags = document.getElementById('s-tags').value.trim();
+    const cfg = {
+      title_prefix:         document.getElementById('s-prefix').value.trim(),
+      description_template: document.getElementById('s-desc').value.trim(),
+      tags:    rawTags ? rawTags.split(',').map(t => t.trim()).filter(Boolean) : [],
+      privacy: document.getElementById('s-privacy').value,
+      upload:  document.getElementById('s-upload').checked,
+      thumbnail: document.getElementById('s-thumb').checked,
+    };
+    saveConfig(cfg);
+    addLog('💾 Settings saved.');
+    addActivity('Settings updated', 'success');
+    showToast('Settings saved successfully!', '💾');
+
+    const st = document.getElementById('settings-status');
+    st.textContent = '✅ Settings saved!';
+    st.style.color = 'var(--green)';
+    setTimeout(() => { st.textContent = ''; }, 3000);
+    updateConfigPreview();
+  }
+
+  function updateConfigPreview() {
+    const cfg = getConfig();
+    const preview = document.getElementById('config-preview');
+    if (preview) {
+      preview.textContent = JSON.stringify(cfg, null, 2);
+    }
+  }
+
+  // ── Upload / Processing Simulation ──────────────────────────────────
+  async function processVideos() {
+    const btn    = document.getElementById('process-btn');
+    const status = document.getElementById('upload-status');
+    const bar    = document.getElementById('progress-bar');
+    const batch  = document.getElementById('batch-toggle').checked;
+    const file   = document.getElementById('file-input').value.trim();
+
+    if (!batch && !file) {
+      status.textContent = '⚠️ Enter a file path or enable Batch Mode.';
+      status.style.color = 'var(--orange)';
+      showToast('Enter a file or enable batch mode', '⚠️');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span style="animation: spin 1s linear infinite; display:inline-block;">⏳</span>&nbsp; Processing…';
+    status.style.color = 'var(--text-sec)';
+    addLog('─'.repeat(36));
+    addActivity('Processing started', 'info');
+
+    const steps = batch
+      ? ['video_001.mp4', 'video_002.mp4', 'video_003.mp4']
+      : [file.split(/[/\\]/).pop() || 'video.mp4'];
+
+    for (let i = 0; i < steps.length; i++) {
+      const name = steps[i];
+      status.textContent = `⚙️ Processing (${i + 1}/${steps.length}): ${name}`;
+      addLog(`⚙  Processing (${i + 1}/${steps.length}): ${name}`);
+      bar.style.width = ((i + 0.5) / steps.length * 100) + '%';
+      await sleep(900);
+
+      const cfg = getConfig();
+      const title = (cfg.title_prefix ? cfg.title_prefix + ' ' : '') + name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ');
+      addLog(`   Title: "${title}"`);
+      addLog(`   Privacy: ${cfg.privacy}  |  Upload: ${cfg.upload ? 'enabled' : 'skipped'}`);
+      addLog(`✅ Done — ${name}`);
+
+      bar.style.width = ((i + 1) / steps.length * 100) + '%';
+      status.textContent = `✅ Done (${i + 1}/${steps.length}) — ${name}`;
+      status.style.color = 'var(--green)';
+
+      addActivity(`Processed: ${name}`, 'success');
+      await sleep(300);
+    }
+
+    // Update stored stats
+    const prev = parseInt(localStorage.getItem('yt_processed') || '0');
+    localStorage.setItem('yt_processed', prev + steps.length);
+    localStorage.setItem('yt_output_mb', (parseFloat(localStorage.getItem('yt_output_mb') || '0') + steps.length * 42.5).toFixed(1));
+
+    addLog(`🎉 All ${steps.length} video(s) processed.`);
+    status.textContent = `🎉 Done! ${steps.length} video(s) processed.`;
+    status.style.color = 'var(--green)';
+    btn.disabled = false;
+    btn.innerHTML = '⬆&nbsp; Process Video';
+
+    showToast(`${steps.length} video(s) processed!`, '🎉');
+    addActivity(`Batch complete: ${steps.length} videos`, 'success');
+    updateUploadStats();
+
+    // Vibrate on completion
+    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+  }
+
+  // ── Logs ────────────────────────────────────────────────────────────
+  function addLog(msg) {
+    const ts   = new Date().toLocaleTimeString('en-GB');
+    const line = `[${ts}]  ${msg}`;
+    logs.push(line);
+    if (logs.length > 500) logs = logs.slice(-500);
+    localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const box = document.getElementById('log-box');
+    if (!box) return;
+
+    if (!logs.length) {
+      box.innerHTML = '<span style="color:var(--text-ter)">No activity yet.</span>';
+    } else {
+      // Colorize log lines
+      box.innerHTML = logs.map(line => {
+        if (line.includes('✅')) return `<span style="color:var(--green)">${escapeHtml(line)}</span>`;
+        if (line.includes('❌')) return `<span style="color:var(--accent)">${escapeHtml(line)}</span>`;
+        if (line.includes('⚙')) return `<span style="color:var(--blue)">${escapeHtml(line)}</span>`;
+        if (line.includes('🎉')) return `<span style="color:var(--orange)">${escapeHtml(line)}</span>`;
+        if (line.includes('💾')) return `<span style="color:var(--purple)">${escapeHtml(line)}</span>`;
+        if (line.includes('─')) return `<span style="color:var(--text-ter)">${escapeHtml(line)}</span>`;
+        return escapeHtml(line);
+      }).join('\n');
+    }
+    box.scrollTop = box.scrollHeight;
+
+    // Update log count chip
+    const countChip = document.getElementById('log-count');
+    if (countChip) countChip.textContent = `📊 ${logs.length} entries`;
+  }
+
+  function clearLogs() {
+    logs = [];
+    localStorage.removeItem(LOGS_KEY);
+    renderLogs();
+    showToast('Logs cleared', '🗑');
+    if (navigator.vibrate) navigator.vibrate(10);
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // ── Utility ─────────────────────────────────────────────────────────
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // ── Spin animation (inline style for processing button) ─────────────
+  const spinStyle = document.createElement('style');
+  spinStyle.textContent = '@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }';
+  document.head.appendChild(spinStyle);
+
+  // ── Init ────────────────────────────────────────────────────────────
+  updateGreeting();
+  refreshStats();
+  renderActivity();
+  addLog('📱 App started — ' + new Date().toLocaleString());
+  addActivity('App launched', 'info');
+
+  // Update greeting every minute
+  setInterval(updateGreeting, 60000);
+</script>
+</body>
+</html>
