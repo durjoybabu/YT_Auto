@@ -21,6 +21,9 @@ This workspace contains a simple folder-based automation starter for preparing v
 4. Run the script:
    - `python main.py`
 
+## Live Web App (PWA)
+- **Live URL:** https://youtube-automation-topaz.vercel.app (deployed from `mobile/` via [vercel.json](vercel.json))
+
 ## Notes
 - The upload step is intentionally disabled by default.
 - To enable real YouTube upload later, you can wire the script to the YouTube Data API with OAuth credentials.
